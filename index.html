@@ -252,16 +252,10 @@ input[type=checkbox],input[type=radio]{width:20px;height:20px;margin-top:3px;fle
         <div class="field" data-f="phone"><label class="req" for="phone">手機號碼</label><input type="tel" id="phone" autocomplete="tel" inputmode="tel"></div>
       </div>
       <div class="field" data-f="addr"><label for="addr" id="addrLbl">地址（含郵遞區號）</label><input type="text" id="addr" autocomplete="street-address"><div class="hint" id="addrHint"></div></div>
+      <div class="field" data-f="ref"><label for="ref">推薦人 <span class="opt">選填</span></label><input type="text" id="ref" maxlength="50" autocomplete="off"></div>
       <div id="courseFields" hidden>
-        <div class="field" data-f="stuName"><label for="stuName">學員姓名 <span class="opt">與報名者不同時填寫</span></label><input type="text" id="stuName"></div>
-        <div class="field" data-f="age"><label class="req" for="age">學員年齡</label>
-          <select id="age"><option value="">請選擇</option><option>16 歲以上</option><option>12–15 歲</option><option>未滿 12 歲（建議年齡 12 歲以上，請先與我們聯絡）</option></select></div>
-        <div id="guardian" hidden>
-          <div class="grid2">
-            <div class="field" data-f="gName"><label class="req" for="gName">陪同家長姓名</label><input type="text" id="gName"></div>
-            <div class="field" data-f="gPhone"><label class="req" for="gPhone">陪同家長電話</label><input type="tel" id="gPhone" inputmode="tel"></div>
-          </div>
-        </div>
+        <div class="field" data-f="stuName"><label for="stuName">學員姓名 <span class="opt">與報名者不同時才填寫</span></label><input type="text" id="stuName"></div>
+        <div class="field" data-f="stuAge"><label class="req" for="stuAge">學員年齡</label><input type="number" id="stuAge" inputmode="numeric" min="1" max="99"><div class="hint">僅收 12 歲以上學員。</div></div>
         <div class="field"><div class="lbl">希望上課時段 <span class="opt">可複選，僅供排課參考</span></div>
           <div class="checks"><label><input type="checkbox" name="slot" value="平日">平日</label><label><input type="checkbox" name="slot" value="週末">週末</label><label><input type="checkbox" name="slot" value="皆可">皆可</label></div>
           <div class="hint">材料印刷完成後，我們會再與您確認實際上課日。</div></div>
@@ -288,6 +282,7 @@ input[type=checkbox],input[type=radio]{width:20px;height:20px;margin-top:3px;fle
   <section class="card">
     <h2 style="margin-bottom:4px">確認訂單與匯款</h2>
     <p class="sub">訂單編號<span id="previewTag">（預覽）</span>：<span id="orderNo"></span></p>
+    <p class="note" id="promoMsg" hidden></p>
     <p class="ok" id="sentNote" hidden>已收到您的訂單，請依下方資訊匯款。如需修改訂單，請聯絡我們。</p>
     <div class="tblwrap"><table class="sum" id="sumTable"></table></div>
     <div style="margin-top:14px"><div class="sub" style="margin:0">本次應付金額</div><div class="amount" id="cAmount"></div></div>
@@ -319,17 +314,17 @@ input[type=checkbox],input[type=radio]{width:20px;height:20px;margin-top:3px;fle
 <script>
 /* ===== 設定：這裡填入尚未確定的資料，空值會在頁面上顯示黃色 XX ===== */
 const CFG = {
-  overtime: null,            // 加時費（每小時，元）
   deadline: '送出訂單後 10 分鐘內', // 付款期限（顯示文字）
   payMinutes: 10,            // 付款倒數分鐘數
   rulesUrl: null,            // 上課規範連結
   contact: null,             // 聯絡方式
   bank: { name: '華南銀行 板新分行', holder: '張庭榛', account: '777209924487' },
-  // 單價：adult 成人／kid 兒童；p3、p4 價格待提供
+  promo: { total: 10, discount: 1200 },   // 前 10 名：第一階段免費贈送，只付第二階段 4,800（合報價 6,000 − 1,200），名額由後端計算
+  course: 6000,              // 課程費（基礎三機駕照課 1,800 + 魚尾縫製實作課 4,800，合報價）
+  // 單價：adult 成人／kid 兒童；方案 3 = 方案 1 價格 + 課程費，方案 4 = 方案 2 價格 + 課程費
   prices: {
     p1: { classic:{adult:13000,kid:8000}, hera:{adult:12500,kid:7200}, ondine:{adult:12900,kid:7400}, sitara:{adult:12900,kid:7400} },
-    p2: { classic:{adult:13800,kid:8000}, other:{adult:13300,kid:8000} },
-    p3: null, p4: null
+    p2: { classic:{adult:13800,kid:8000}, other:{adult:13300,kid:8000} }
   }
 };
 
@@ -340,20 +335,23 @@ const SUBMIT_URL = 'https://script.google.com/macros/s/AKfycbzaTOwV9k77IMJY-bcsf
 const PLANS = {
   1:{tag:'公版魚尾',ttl:'方案 1｜公版魚尾',meta:'由品牌方縫製・預購製作期約 45–60 工作天',course:false,custom:false,
      info:['製作完成後，由品牌方包裝，直寄至指定收件地址。','送出訂單後，請依確認頁指示匯款並回報。']},
-  2:{tag:'客製化魚尾',ttl:'方案 2｜客製化魚尾',meta:'由品牌方縫製・提交設計檔後製作期約 70–100 工作天',course:false,custom:true,
+  2:{tag:'設計自己的魚尾',ttl:'方案 2｜設計自己的魚尾',meta:'由品牌方縫製・提交設計檔後製作期約 70–100 工作天',course:false,custom:true,
      info:['完成付款後，我們會將魚尾線稿及繪圖規範寄至您的 Email。','提交設計檔案後，製作期約 70–100 工作天。','製作完成後，由品牌方包裝，直寄至指定收件地址。']},
-  3:{tag:'公版魚尾＋實作課',ttl:'方案 3｜公版魚尾＋縫製實作課',meta:'0 基礎 2 日・材料印刷期 30 工作天，完成後約上課日',course:true,custom:false,
+  3:{tag:'公版魚尾＋實作課',ttl:'方案 3｜公版魚尾＋縫製實作課',meta:'0 基礎・材料印刷期 30 工作天，完成後約上課日',course:true,custom:false,
      info:['材料印刷期 30 工作天，印刷完成後再約實作上課日。']},
-  4:{tag:'客製化魚尾＋實作課',ttl:'方案 4｜客製化魚尾＋縫製實作課',meta:'0 基礎 2 日・提交設計檔後印刷 35 工作天，完成後約上課日',course:true,custom:true,
+  4:{tag:'設計自己的魚尾＋實作課',ttl:'方案 4｜設計自己的魚尾＋縫製實作課',meta:'0 基礎・提交設計檔後印刷 35 工作天，完成後約上課日',course:true,custom:true,
      info:['完成付款後，我們會將魚尾線稿及繪圖規範寄至您的 Email。','提交設計檔案後，材料印刷期 35 工作天（含後製），完成後再約實作上課日。']}
 };
 const COURSE_INFO = [
-  '教學時數約 14–16 小時，分 2 天進行。',
+  '課程分 2 階段，合計教學 9 小時，每次預約以 3 小時為一單位。',
+  '第一階段【基礎三機駕照課】3 小時／1 堂，學費 NT$ 1,800。',
+  '第二階段【魚尾縫製實作課】6 小時／分 2 堂，學費 NT$ 4,800。',
+  '兩階段合報 NT$ 6,000。',
   '縫製使用三種專業機器：工業縫紉機、工業拷克機、3 本機。',
   '含已印刷材料包。',
   '地點：桃園市蘆竹區（縫紉師自家工作室）。',
-  '建議 12 歲以上；未滿 16 歲須家長全程陪同。',
-  'OVERTIME'
+  '僅收年齡 12 歲以上之學員。',
+  '如超過時數須加時，每半小時 350 元。'
 ];
 
 const V=(k,label,img)=>({key:k,label,img});
@@ -397,12 +395,17 @@ const money=n=>'NT$ '+n.toLocaleString('zh-TW');
 const kind=sz=>KID.includes(sz)?'kid':'adult';
 const isClassic=()=>S.series==='classic';
 
+const PROMO_HOLD=10;
+const PROMO={on:false,left:null};          // 優惠是否生效（由後端回報剩餘名額決定）
+const courseFee=()=>CFG.course-(PROMO.on?CFG.promo.discount:0);
 function unitPrice(){
   if(!S.plan||!S.series||!S.size) return null;
   const k=kind(S.size);
   if(S.plan===1){const p=CFG.prices.p1[S.series];return p?p[k]:null}
   if(S.plan===2){const p=CFG.prices.p2[S.series==='classic'?'classic':'other'];return p?p[k]:null}
-  return null; // 方案 3、4 待提供
+  if(S.plan===3){const p=CFG.prices.p1[S.series];return p?p[k]+courseFee():null}
+  if(S.plan===4){const p=CFG.prices.p2[S.series==='classic'?'classic':'other'];return p?p[k]+courseFee():null}
+  return null;
 }
 function total(){const u=unitPrice();return u==null?null:u*(PLANS[S.plan].course?1:S.qty)}
 
@@ -411,7 +414,8 @@ function planPriceText(n){
   const P=CFG.prices;
   if(n===1){const a=Math.min(...Object.values(P.p1).map(x=>x.adult)),k=Math.min(...Object.values(P.p1).map(x=>x.kid));return `成人 ${money(a)} 起／兒童 ${money(k)} 起`}
   if(n===2){const a=Math.min(...Object.values(P.p2).map(x=>x.adult)),k=Math.min(...Object.values(P.p2).map(x=>x.kid));return `成人 ${money(a)} 起／兒童 ${money(k)}`}
-  return '價格 <mark class="todo">待公布</mark>';
+  const src=n===3?P.p1:P.p2, a=Math.min(...Object.values(src).map(x=>x.adult))+courseFee(), k=Math.min(...Object.values(src).map(x=>x.kid))+courseFee();
+  return `${PROMO.on?`<b class="ok">前 ${CFG.promo.total} 名優惠・剩 ${PROMO.left} 名</b><br>`:''}含課程費 ${money(courseFee())}${PROMO.on?`（原價 ${money(CFG.course)}）`:''}：成人 ${money(a)} 起／兒童 ${money(k)} 起`;
 }
 function renderPlans(){
   $('#plans').innerHTML=Object.entries(PLANS).map(([n,p])=>`
@@ -427,9 +431,9 @@ function renderPlanInfo(){
   const p=PLANS[S.plan];
   let html=`<h3>${p.ttl}</h3><ul>${p.info.map(i=>`<li>${i}</li>`).join('')}</ul>`;
   if(p.course){
-    html+=`<h3 style="margin-top:10px">縫製實作課（0 基礎 2 日）</h3><ul>${COURSE_INFO.map(i=>i==='OVERTIME'?`<li>超過 16 小時須加時，每小時 ${todo(CFG.overtime,' 元')}，未滿 1 小時以 1 小時計。</li>`:`<li>${i}</li>`).join('')}
-    <li>每天 9:00–12:00、13:00–18:00；第二天如果提早完成，就提早收工。</li></ul>`;
+    html+=`<h3 style="margin-top:10px">縫製實作課（0 基礎）</h3><ul>${COURSE_INFO.map(i=>`<li>${i}</li>`).join('')}</ul>`;
   }
+  if(p.course&&PROMO.on)html+=`<p class="ok" style="margin:10px 0 0">前 ${CFG.promo.total} 名優惠中（目前剩 ${PROMO.left} 名）：第一階段【基礎三機駕照課】免費贈送。名額以完成匯款回報的順序為準，送出訂單後為您保留名額 ${PROMO_HOLD} 分鐘。</p>`;
   html+=`<p class="hint" style="margin:8px 0 0">付款：送出表單後，請於確認頁依指示匯款，並回報匯款帳號後五碼與金額。付款期限：${todo(CFG.deadline)}。</p>`;
   box.innerHTML=html;box.hidden=false;
 }
@@ -487,10 +491,10 @@ function renderPick(){
     $('#h2t').textContent='選擇尾型與尺寸';
     box.innerHTML=`<p class="sub">客製魚尾的尾型版型可從任一系列選擇，圖案由您自行設計。</p>
       <div class="gallery" role="radiogroup" aria-label="尾型">${SERIES.map(s=>{
-        const sel=S.series===s.id, pr=CFG.prices.p2[s.id==='classic'?'classic':'other'];
+        const sel=S.series===s.id, pr=CFG.prices.p2[s.id==='classic'?'classic':'other'], add=PLANS[S.plan].course?courseFee():0;
         const li=lbAdd({src:imgSrc(s.rep),alt:`${s.name} 尾型`,cap:`${s.name} 尾型`,sel:{scard:s.id}});
         return `<div class="gcard${sel?' sel':''}"><button type="button" class="zoom imgbox" data-zoom="${li}" aria-label="放大查看 ${s.name} 尾型"><img src="${imgSrc(s.rep)}" alt="${s.name} 尾型" loading="lazy"><span class="zi" aria-hidden="true">⤢</span></button><button type="button" class="pick" role="radio" aria-checked="${sel}" data-scard="${s.id}">
-          <div class="gname"><span>${s.name}<br><small>成人 ${money(pr.adult)}</small></span>${sel?'<span class="badge">已選擇</span>':'<span class="sbtn">選擇</span>'}</div></button><div class="pad"></div></div>`}).join('')}</div>`;
+          <div class="gname"><span>${s.name}<br><small>成人 ${money(pr.adult+add)}${add?'（含課程費）':''}</small></span>${sel?'<span class="badge">已選擇</span>':'<span class="sbtn">選擇</span>'}</div></button><div class="pad"></div></div>`}).join('')}</div>`;
   }
 }
 function renderSizes(){
@@ -515,33 +519,23 @@ function renderTable(){
 /* ===== 步驟 3、4：依方案顯示欄位 ===== */
 const CONSENTS=[
  {id:'c_rules',plans:[3,4],rules:true,html:()=>'我已閱讀「魚尾縫製實作課上課規範」，並同意遵守。'},
- {id:'c_kid',plans:[3,4],html:()=>'未滿 16 歲學員，我已了解須由家長全程陪同，並看管孩子勿觸碰機器與剪刀。'},
  {id:'c_size12',plans:[1,2],html:()=>'客製化商品，收到實體後如非瑕疵而是尺寸不合，不予退費，請務必確認尺寸再下單。'},
  {id:'c_size34',plans:[3,4],html:()=>'材料包為依您的訂單印刷製作的客製化商品。印刷開始後，如因尺寸選擇有誤，不予退費或更換，請務必確認尺寸再下單。'},
  {id:'c_memo',plans:[2,4],html:()=>'我已閱讀並同意下方《魚尾線稿使用合作備忘錄》。',memo:true}
 ];
-function rulesHtml(){const X='<mark class="todo">XX</mark>';return `<div class="memo"><h3>魚尾縫製實作課上課規範</h3><div class="body" tabindex="0" aria-label="上課規範全文，可捲動">
-<p>0 基礎 2 日魚尾縫製實作課。報名即表示您已閱讀並同意以下規範。</p>
-<p>我們很歡迎親子一起來。安全是這堂課能順利進行的前提，感謝您的配合。</p>
-<h4>一、16 歲以下學員｜家長全程陪同</h4>
-<div class="warn">本課程現場有剪刀、裁刀、針、工業縫紉機、拷克機與 3 本機。<br>這裡不是托育中心。未滿 16 歲學員，家長須全程陪同，並請看好自己的孩子，勿讓孩子任意觸碰。</div>
-<p>本課程在縫紉師自家工作室進行。上述工具與設備都可能造成實際傷害，也是需由縫紉師專業操作與示範的器材。為了每位學員的安全，請務必遵守：</p>
-<ol><li><b>未滿 16 歲的學員，家長（或 18 歲以上監護人）須全程陪同</b>，不接受「送到門口、下課再來接」。</li>
-<li>請家長<b>全程看好自己的孩子</b>。孩子的行為由陪同家長負責；縫紉師的任務是教學，無法同時兼顧看護。</li>
-<li><b>未經縫紉師允許，請勿觸碰任何機器、剪刀、熨斗或工具</b>，包含關機狀態的機器，也包含他人的座位與作品。</li>
-<li>孩子操作機器時，<b>家長請在身旁</b>，並依縫紉師的指示協助。</li>
-<li><b>請勿讓兒童在工作室內奔跑、嬉鬧、追逐</b>，也不要讓他們在地上或工作區玩耍。</li>
-<li>與課程無關的<b>弟妹、同行幼童</b>，請勿帶入教室。如必須同行，請全程由家長照顧。</li>
-<li>若孩子無法遵守安全規則，縫紉師有權<b>暫停其操作</b>；必要時請家長帶孩子離開，<b>費用不予退還</b>。</li></ol>
-<h4>二、所有學員共同規範</h4>
-<p><b>報名資格</b></p><ul><li>本課程<b>僅限購買魚樂織造所公版魚尾或客製魚尾之客戶報名</b>。</li><li>建議年齡 12 歲以上；未滿 16 歲須由家長陪同，並共同製作。</li></ul>
-<p><b>上課前準備</b></p><ul><li>請自備水壺與個人所需物品。</li><li>午休時間為 12:00–13:00，請自行安排用餐。</li></ul>
+function rulesHtml(){return `<div class="memo"><h3>魚尾縫製實作課上課規範</h3><div class="body" tabindex="0" aria-label="上課規範全文，可捲動">
+<p>0 基礎魚尾縫製實作課。報名即表示您已閱讀並同意以下規範。</p>
+<h4>一、學員規範</h4>
+<p><b>報名資格</b></p><ul><li>本課程<b>僅限購買魚樂織造所公版魚尾或客製魚尾之客戶報名</b>。</li><li>僅收年齡 <b>12 歲以上</b>之學員。</li></ul>
+<p><b>課程內容與費用</b></p><ul><li><b>第一階段【基礎三機駕照課（3 小時／1 堂）】：學費 NT$ 1,800</b><br>重點學習工業平車（JUKI 9000C）控速與更換壓布腳、工業拷克機與三本繃縫機的安全操作（已含課堂試車練習布料與車線耗材）。</li><li><b>第二階段【魚尾縫製實作課（6 小時／分 2 堂）】：學費 NT$ 4,800</b><br>實際進行魚尾主體拼接、側鰭與尾鰭組裝壓線、安裝壓釦與腰頭鬆緊帶繃縫收尾。</li><li>兩階段合報 <b>NT$ 6,000</b>。</li></ul>
+<p><b>上課前準備</b></p><ul><li>請自備水壺與個人所需物品。</li></ul>
 <p><b>上課中</b></p><ul><li>請<b>準時到場</b>。遲到會影響機器操作示範與進度。</li><li>縫紉師示範時，請<b>先看完、聽完，再動手</b>。</li><li>請<b>依縫紉師指示使用機器</b>，勿自行調整機器設定（針距、張力、壓腳、切刀等）。</li><li>剪刀、針、珠針請<b>用完歸位</b>，不要隨手放在桌上或地上。</li><li>如受傷或身體不適，請<b>立即告知</b>縫紉師。</li><li><b>拍照與錄影</b>：僅限拍攝自己的作品與學習過程。若要拍攝其他學員或縫紉師，請先取得同意。</li></ul>
-<p><b>上課時間與加時</b></p><ul><li>教學時數約 <b>14–16 小時</b>，分 2 天進行：<br>Day 1：9:00–12:00（3 小時）／13:00–18:00（5 小時）<br>Day 2：9:00–12:00（3 小時）／13:00–18:00（5 小時）；若提早完成，就提早收工</li><li>每個人的進度不同，縫紉師會在課堂上協助，原則上應可在 16 小時內完成。</li><li>如超過 16 小時須加時，<b>每小時 ${todo(CFG.overtime,' 元')}</b>，未滿 1 小時以 1 小時計。</li></ul>
+<p><b>上課時間與加時</b></p><ul><li>教學時數 <b>9 小時</b>，每次預約以 <b>3 小時</b>為一單位。</li><li>每個人的進度不同，縫紉師會在課堂上協助。</li><li>如超過時數須加時，<b>每半小時 350 元</b>。</li></ul>
+<p><b>前 10 名優惠（方案 3、4）</b></p><ul><li>活動期間，名額內完成報名者，<b>第一階段【基礎三機駕照課】免費贈送</b>（價值 NT$ 1,800）。</li><li>名額以<b>完成匯款回報的順序</b>為準；送出訂單後為您保留名額 10 分鐘，逾時未回報匯款，名額將釋出給其他人。</li><li>名額用完後，恢復原價。</li></ul>
 <p><b>作品與材料</b></p><ul><li>材料包已含印刷好的版型。若因操作失誤造成材料損壞，補充材料費用請與魚樂織造所聯繫確認。</li><li>成品歸學員所有。</li></ul>
-<h4>三、請假、改期與退費</h4>
-<ul><li>因故無法出席，請於<b>開課前 ${X} 天</b>告知。</li><li>改期規定：${X}</li><li>退費規定：開課前 ${X} 天以上，${X}；${X} 天內，${X}；課程開始後，不予退費。</li><li>因天災或縫紉師個人因素停課，將另行改期或全額退費。</li></ul>
-<h4>四、其他</h4>
+<h4>二、請假、改期與退費</h4>
+<ul><li><b>事前請假</b>：若因故無法上課，請最晚於<b>上課前 24 小時</b>通知老師，<b>可免費改期一次</b>（請於原定完課日起 1 個月內補課完畢）。</li><li><b>臨時請假／無故缺席</b>：上課前 24 小時內臨時請假（突發急性傷病檢附證明除外）或無故未到者，視同已使用該次課程時數，<b>扣除該堂預定時數（3 小時），不予補課或退費</b>。</li><li><b>不辦理退費</b>：學員未出席視為放棄自身權益，我們不退還課程費用，已印刷的材料包會提供給學員。</li><li>因天災或縫紉師個人因素停課，將另行改期或全額退費。</li></ul>
+<h4>三、其他</h4>
 <ul><li>工作室為縫紉師自家空間，請愛惜環境與設備，離開前協助整理座位。</li><li>縫紉師保有因安全考量調整課程流程的權利。</li><li>報名即代表同意以上規範，並了解縫紉相關活動有其固有風險。</li></ul>
 <p>上課地點：桃園市蘆竹區 縫紉師自家工作室｜聯絡方式：${todo(CFG.contact)}</p>
 </div></div>`}
@@ -581,7 +575,7 @@ function syncPlan(){
 }
 function renderBar(){
   const t=total();
-  $('#total').innerHTML= !S.plan?'請先選擇方案' : t!=null? money(t) : (PLANS[S.plan].course?'價格<mark class="todo">待公布</mark>':'請先選款式與尺寸');
+  $('#total').innerHTML= !S.plan?'請先選擇方案' : t!=null? ((PLANS[S.plan].course&&PROMO.on?`<span style="display:block;font-size:12px;font-weight:400">原價 ${money(t+CFG.promo.discount)}　前 10 名優惠 −${money(CFG.promo.discount)}</span>`:'')+money(t)) : (PLANS[S.plan].course?'價格<mark class="todo">待公布</mark>':'請先選款式與尺寸');
 }
 
 /* ===== 事件 ===== */
@@ -606,7 +600,6 @@ document.addEventListener('click',e=>{
 $('#qm').onclick=()=>{S.qty=Math.max(1,S.qty-1);$('#qv').textContent=S.qty;renderBar()};
 $('#qp').onclick=()=>{S.qty=Math.min(9,S.qty+1);$('#qv').textContent=S.qty;renderBar()};
 $('#name').addEventListener('input',syncMemoName);
-$('#age').addEventListener('change',()=>{$('#guardian').hidden=!($('#age').value&&$('#age').value!=='16 歲以上')});
 $('#tblBox').addEventListener('toggle',()=>{if($('#tblBox').open){S.tbl=isClassic()?'classic':'other';renderTable()}});
 
 /* ===== 送出與確認頁 ===== */
@@ -623,13 +616,7 @@ function validate(){
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($('#email').value.trim())){errs.push(['email','請填寫正確的 Email']);setErr('email',true)}
     if(!/^[0-9+\-\s]{8,15}$/.test($('#phone').value.trim())){errs.push(['phone','請填寫正確的手機號碼']);setErr('phone',true)}
     if(!p.course&&!$('#addr').value.trim()){errs.push(['addr','請填寫收件地址']);setErr('addr',true)}
-    if(p.course){
-      if(!$('#age').value){errs.push(['age','請選擇學員年齡']);setErr('age',true)}
-      else if($('#age').value!=='16 歲以上'){
-        if(!$('#gName').value.trim()){errs.push(['gName','未滿 16 歲請填寫陪同家長姓名']);setErr('gName',true)}
-        if(!/^[0-9+\-\s]{8,15}$/.test($('#gPhone').value.trim())){errs.push(['gPhone','請填寫陪同家長電話']);setErr('gPhone',true)}
-      }
-    }
+    if(p.course){const ag=+$('#stuAge').value;if(!$('#stuAge').value||!(ag>=1&&ag<=99)){errs.push(['stuAge','請填寫學員年齡']);setErr('stuAge',true)}else if(ag<12){errs.push(['stuAge','課程僅收 12 歲以上學員']);setErr('stuAge',true)}}
     $$('#consents .row').forEach(r=>{const c=$('input',r);if(!c.checked){r.classList.add('err');errs.push([r.dataset.c,'請勾選所有同意事項']);}});
   }
   return errs;
@@ -641,7 +628,7 @@ async function send(payload){
   try{
     const r=await fetch(SUBMIT_URL,{method:'POST',body:JSON.stringify(payload),signal:ctrl.signal});
     const j=await r.json();
-    return j&&j.ok?{ok:true}:{ok:false,error:(j&&j.error)||'unknown'};
+    return j&&j.ok?{ok:true,promo:j.promo}:{ok:false,error:(j&&j.error)||'unknown'};
   }catch(e){return {ok:false,error:String(e)}}
   finally{clearTimeout(to)}
 }
@@ -662,7 +649,16 @@ $('#submit').addEventListener('click',async()=>{
     box.innerHTML=`訂單送出失敗，請稍後再試，或聯絡我們：${todo(CFG.contact)}。`;box.hidden=false;
     box.scrollIntoView({behavior:'smooth',block:'center'});return;
   }
-  renderConfirm();
+  let promoMsg='';
+  if(ORDER.payload.promo){
+    if(res.promo==='denied'){                                 // 名額剛好被搶完：改為原價
+      PROMO.on=false;PROMO.left=0;buildOrder();refreshPromoUI();
+      promoMsg='<b>很抱歉，優惠名額剛好被其他人搶先使用了。</b>您的訂單已改為原價，請以下方金額匯款。';
+    }else{
+      promoMsg=`<b>已為您保留前 ${CFG.promo.total} 名優惠名額。</b>請在 ${PROMO_HOLD} 分鐘內完成匯款並回報，逾時名額會釋出給其他人。`;
+    }
+  }
+  renderConfirm(promoMsg);
 });
 function itemLabel(){
   const p=PLANS[S.plan];
@@ -676,18 +672,18 @@ function buildOrder(){
   const d=new Date(), pad=n=>String(n).padStart(2,'0');
   const no=window._orderNo||(window._orderNo=`ML-${String(d.getFullYear()).slice(2)}${pad(d.getMonth()+1)}${pad(d.getDate())}-${Math.random().toString(36).slice(2,6).toUpperCase()}`);
   const slots=$$('input[name=slot]:checked').map(x=>x.value).join('、');
-  const rows=[['方案',p.ttl],['款式／尾型',itemLabel()],['尺寸',S.size],['數量',p.course?'1':S.qty],['單價',u!=null?money(u):'待公布'],
+  const rows=[['方案',p.ttl],['款式／尾型',itemLabel()],['尺寸',S.size],['數量',p.course?'1':S.qty],...(p.course&&u!=null?[['魚尾材料包',money(u-courseFee())],['課程費（兩階段合報）原價',money(CFG.course)],...(PROMO.on?[['前 10 名優惠（第一階段免費贈送）','−'+money(CFG.promo.discount)]]:[])]:[['單價',u!=null?money(u):'待公布']]),
     ['姓名',$('#name').value.trim()],['Email',$('#email').value.trim()],['手機',$('#phone').value.trim()]];
   if(!p.course&&$('#addr').value.trim())rows.push(['地址',$('#addr').value.trim()]);
+  if($('#ref').value.trim())rows.push(['推薦人',$('#ref').value.trim()]);
   if(p.course){
     if($('#stuName').value.trim())rows.push(['學員姓名',$('#stuName').value.trim()]);
-    rows.push(['學員年齡',$('#age').value]);
-    if($('#gName').value.trim())rows.push(['陪同家長',`${$('#gName').value.trim()}（${$('#gPhone').value.trim()}）`]);
+    rows.push(['學員年齡',$('#stuAge').value.trim()+' 歲']);
     if(slots)rows.push(['希望上課時段',slots]);
   }
   const subject=`【訂單】${p.ttl}｜${itemLabel()}｜${S.size}${p.course?'':' ×'+S.qty}`;
   ORDER={no,rows,t,payload:{type:'訂單',orderNo:no,name:$('#name').value.trim(),email:$('#email').value.trim(),phone:$('#phone').value.trim(),
-    subject,message:rows.map(([k,v])=>`${k}：${v}`).join('\n')+`\n付款期限：${CFG.deadline}`,amount:t!=null?String(t):'待公布',website:$('#website').value}};
+    subject,message:rows.map(([k,v])=>`${k}：${v}`).join('\n')+`\n付款期限：${CFG.deadline}`,amount:t!=null?String(t):'待公布',plan:S.plan,promo:!!(PROMO.on&&p.course),referrer:$('#ref').value.trim(),website:$('#website').value}};
 }
 let DEADLINE=0,CTIMER=null;
 function startCountdown(){
@@ -707,8 +703,9 @@ function startCountdown(){
   };
   tick();CTIMER=setInterval(tick,1000);
 }
-function renderConfirm(){
+function renderConfirm(promoMsg){
   const {no,rows,t}=ORDER;
+  const pm=$('#promoMsg');pm.innerHTML=promoMsg||'';pm.hidden=!promoMsg;
   $('#previewTag').hidden=!!SUBMIT_URL;$('#sentNote').hidden=!SUBMIT_URL;$('#backBtn').hidden=!!SUBMIT_URL;
   $('#orderNo').textContent=no;
   $('#sumTable').innerHTML=rows.map(([k,v])=>`<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('');
@@ -751,6 +748,16 @@ $('#paySend').onclick=async()=>{
 
 if(SUBMIT_URL)$('.preview').hidden=true;
 renderPlans();renderTable();renderBar();
+function refreshPromoUI(){renderPlans();renderPlanInfo();renderPick();renderBar()}
+/* 優惠名額：載入時向後端詢問剩幾個；取不到就當作沒有優惠（以原價為準） */
+(async function loadPromo(){
+  if(!SUBMIT_URL){PROMO.on=true;PROMO.left=CFG.promo.total;refreshPromoUI();return}   // 預覽版示範
+  const ctrl=new AbortController();const to=setTimeout(()=>ctrl.abort(),8000);
+  try{
+    const r=await fetch(SUBMIT_URL+'?action=promo',{signal:ctrl.signal});const j=await r.json();
+    if(j&&j.ok&&j.left>0){PROMO.on=true;PROMO.left=j.left;refreshPromoUI()}
+  }catch(e){}finally{clearTimeout(to)}
+})();
 /* 提醒信連結：?pay=訂單編號&n=姓名&e=Email&a=金額 → 直接開「匯款回報」畫面（逾期回報） */
 (function(){
   const q=new URLSearchParams(location.search), no=(q.get('pay')||'').trim();
