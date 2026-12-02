@@ -731,7 +731,7 @@ $('#paySend').onclick=async()=>{
   const late=DEADLINE&&Date.now()>DEADLINE;
   const detail=(late?'【逾期送出】已超過付款期限\n':'')+`匯款帳號後五碼：${$('#last5').value.trim()}\n匯款金額：${$('#paid').value}\n匯款日期：${$('#paidDate').value}`;
   const payload={type:'匯款回報',orderNo:ORDER.no,name:ORDER.payload.name,email:ORDER.payload.email,phone:ORDER.payload.phone,
-    subject:`【匯款回報】${late?'（逾期）':''}${ORDER.no}｜${ORDER.payload.name}`,message:detail+'\n\n訂單內容：\n'+ORDER.payload.message,amount:String($('#paid').value),website:$('#website').value};
+    subject:`【匯款回報】${late?'（逾期）':''}${ORDER.no}｜${ORDER.payload.name}`,message:detail+'\n\n訂單內容：\n'+ORDER.payload.message,amount:String($('#paid').value),last5:$('#last5').value.trim(),paidDate:$('#paidDate').value,paid:String($('#paid').value),late:!!late,website:$('#website').value};
   if(!SUBMIT_URL){
     const txt=`訂單編號：${ORDER.no}\n`+ORDER.rows.map(([k,v])=>`${k}：${v}`).join('\n')+'\n'+detail;
     done.innerHTML=`<b>預覽版：這個頁面尚未連接收單系統，內容沒有送出。</b><br>可以先複製回報內容確認格式。<br><button type="button" class="btn ghost" id="copyBtn" style="margin-top:8px">複製回報內容</button> <span id="copyMsg" class="ok"></span>`;
