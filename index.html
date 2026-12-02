@@ -151,6 +151,15 @@ input[type=checkbox],input[type=radio]{width:20px;height:20px;margin-top:3px;fle
 .errbox{border:1px solid var(--danger);border-radius:12px;padding:10px 14px;margin-bottom:12px;color:var(--danger);background:var(--surface)}
 .errbox ul{margin:4px 0 0;padding-left:1.2em}
 
+/* 付款倒數 */
+.count{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;background:var(--p3s);border-radius:12px;padding:10px 16px;margin-bottom:12px}
+.count span{font-weight:700}
+.count b{font-family:var(--serif);font-size:34px;font-variant-numeric:tabular-nums;color:var(--p3);line-height:1.2}
+.count .cm{flex-basis:100%;font-size:14px;color:var(--muted)}
+.count.low b{color:var(--danger)}
+.count.over{background:var(--surface);border:2px solid var(--danger)}
+.count.over b{color:var(--danger)}
+.count.over .cm{color:var(--danger);font-weight:700}
 /* 確認頁 */
 .sum{width:100%;min-width:0}
 .sum th{text-align:left;width:34%;color:var(--muted);font-weight:500;font-size:14px}
@@ -260,6 +269,7 @@ input[type=checkbox],input[type=radio]{width:20px;height:20px;margin-top:3px;fle
   </section>
   <section class="card">
     <h2 style="margin-bottom:10px">匯款資訊</h2>
+    <div class="count" id="countBox" role="timer"><span>付款倒數</span><b id="countVal">10:00</b><div class="cm" id="countMsg"></div></div>
     <div class="tblwrap"><table class="sum" id="bankTable"></table></div>
     <div class="note" id="deadlineNote"></div>
   </section>
@@ -285,7 +295,8 @@ input[type=checkbox],input[type=radio]{width:20px;height:20px;margin-top:3px;fle
 /* ===== 設定：這裡填入尚未確定的資料，空值會在頁面上顯示黃色 XX ===== */
 const CFG = {
   overtime: null,            // 加時費（每小時，元）
-  deadline: null,            // 付款期限
+  deadline: '送出訂單後 10 分鐘內', // 付款期限（顯示文字）
+  payMinutes: 10,            // 付款倒數分鐘數
   rulesUrl: null,            // 上課規範連結
   contact: null,             // 聯絡方式
   bank: { name: '華南銀行 板新分行', holder: '張庭榛', account: '777209924487' },
@@ -615,7 +626,25 @@ function buildOrder(){
   }
   const subject=`【訂單】${p.ttl}｜${itemLabel()}｜${S.size}${p.course?'':' ×'+S.qty}`;
   ORDER={no,rows,t,payload:{type:'訂單',orderNo:no,name:$('#name').value.trim(),email:$('#email').value.trim(),phone:$('#phone').value.trim(),
-    subject,message:rows.map(([k,v])=>`${k}：${v}`).join('\n'),amount:t!=null?String(t):'待公布',website:$('#website').value}};
+    subject,message:rows.map(([k,v])=>`${k}：${v}`).join('\n')+`\n付款期限：${CFG.deadline}`,amount:t!=null?String(t):'待公布',website:$('#website').value}};
+}
+let DEADLINE=0,CTIMER=null;
+function startCountdown(){
+  clearInterval(CTIMER);
+  const box=$('#countBox'),val=$('#countVal'),msg=$('#countMsg');
+  box.classList.remove('low','over');
+  msg.textContent=`請在 ${CFG.payMinutes} 分鐘內完成匯款，並在下方回報。`;
+  DEADLINE=Date.now()+CFG.payMinutes*60*1000;
+  const tick=()=>{
+    const left=Math.max(0,DEADLINE-Date.now());
+    val.textContent=String(Math.floor(left/60000)).padStart(2,'0')+':'+String(Math.floor(left%60000/1000)).padStart(2,'0');
+    box.classList.toggle('low',left>0&&left<=120000);
+    if(left===0){
+      clearInterval(CTIMER);box.classList.add('over');
+      msg.innerHTML=`已超過付款期限，訂單可能已取消。若您已匯款，請仍於下方回報；或聯絡我們：${todo(CFG.contact)}。`;
+    }
+  };
+  tick();CTIMER=setInterval(tick,1000);
 }
 function renderConfirm(){
   const {no,rows,t}=ORDER;
@@ -624,11 +653,12 @@ function renderConfirm(){
   $('#sumTable').innerHTML=rows.map(([k,v])=>`<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('');
   $('#cAmount').innerHTML=t!=null?money(t):'<mark class="todo">待公布</mark>';
   $('#bankTable').innerHTML=`<tr><th>銀行</th><td>${todo(CFG.bank.name)}</td></tr><tr><th>戶名</th><td>${todo(CFG.bank.holder)}</td></tr><tr><th>帳號</th><td>${todo(CFG.bank.account)}</td></tr><tr><th>匯款金額</th><td>${t!=null?money(t):'<mark class="todo">待公布</mark>'}</td></tr>`;
-  $('#deadlineNote').innerHTML=`付款期限：${todo(CFG.deadline)}。匯款完成後，請在下方填寫匯款帳號後五碼與金額。`;
+  $('#deadlineNote').innerHTML=`付款期限：${todo(CFG.deadline)}。匯款完成後，請在下方填寫匯款帳號後五碼與金額。${SUBMIT_URL?'若逾期仍未收到您的匯款回報，我們會寄信到您的 Email 提醒您。':''}`;
   $('#paid').value=t!=null?t:'';
   $('#formView').hidden=true;$('#confirmView').hidden=false;window.scrollTo({top:0,behavior:'smooth'});
+  startCountdown();
 }
-$('#backBtn').onclick=()=>{$('#confirmView').hidden=true;$('#formView').hidden=false;window.scrollTo({top:0})};
+$('#backBtn').onclick=()=>{clearInterval(CTIMER);$('#confirmView').hidden=true;$('#formView').hidden=false;window.scrollTo({top:0})};
 $('#paySend').onclick=async()=>{
   const errs=[];$$('#payCard [data-f]').forEach(e=>e.classList.remove('err'));
   if(!/^\d{5}$/.test($('#last5').value.trim())){errs.push('匯款帳號後五碼請填 5 位數字');setErr('last5',true)}
@@ -637,9 +667,10 @@ $('#paySend').onclick=async()=>{
   const eb=$('#payErr'),done=$('#payDone'),btn=$('#paySend');
   if(errs.length){eb.innerHTML=`<ul style="margin:0;padding-left:1.2em">${errs.map(m=>`<li>${m}</li>`).join('')}</ul>`;eb.hidden=false;return}
   eb.hidden=true;
-  const detail=`匯款帳號後五碼：${$('#last5').value.trim()}\n匯款金額：${$('#paid').value}\n匯款日期：${$('#paidDate').value}`;
+  const late=DEADLINE&&Date.now()>DEADLINE;
+  const detail=(late?'【逾期送出】已超過付款期限\n':'')+`匯款帳號後五碼：${$('#last5').value.trim()}\n匯款金額：${$('#paid').value}\n匯款日期：${$('#paidDate').value}`;
   const payload={type:'匯款回報',orderNo:ORDER.no,name:ORDER.payload.name,email:ORDER.payload.email,phone:ORDER.payload.phone,
-    subject:`【匯款回報】${ORDER.no}｜${ORDER.payload.name}`,message:detail+'\n\n訂單內容：\n'+ORDER.payload.message,amount:String($('#paid').value),website:$('#website').value};
+    subject:`【匯款回報】${late?'（逾期）':''}${ORDER.no}｜${ORDER.payload.name}`,message:detail+'\n\n訂單內容：\n'+ORDER.payload.message,amount:String($('#paid').value),website:$('#website').value};
   if(!SUBMIT_URL){
     const txt=`訂單編號：${ORDER.no}\n`+ORDER.rows.map(([k,v])=>`${k}：${v}`).join('\n')+'\n'+detail;
     done.innerHTML=`<b>預覽版：這個頁面尚未連接收單系統，內容沒有送出。</b><br>可以先複製回報內容確認格式。<br><button type="button" class="btn ghost" id="copyBtn" style="margin-top:8px">複製回報內容</button> <span id="copyMsg" class="ok"></span>`;
@@ -659,6 +690,23 @@ $('#paySend').onclick=async()=>{
 
 if(SUBMIT_URL)$('.preview').hidden=true;
 renderPlans();renderTable();renderBar();
+/* 提醒信連結：?pay=訂單編號&n=姓名&e=Email&a=金額 → 直接開「匯款回報」畫面（逾期回報） */
+(function(){
+  const q=new URLSearchParams(location.search), no=(q.get('pay')||'').trim();
+  if(!/^ML-\d{6}-[A-Z0-9]{4}$/.test(no))return;
+  const name=(q.get('n')||'').slice(0,100), email=(q.get('e')||'').slice(0,200), a=q.get('a');
+  const amt=/^\d{1,7}$/.test(a||'')?+a:null;
+  ORDER={no,rows:[],t:amt,payload:{type:'訂單',orderNo:no,name,email,phone:'',message:'（由提醒信連結回報，訂單內容請見同編號的訂單紀錄）',website:''}};
+  DEADLINE=1; /* 視為已逾期 */
+  $('#previewTag').hidden=true;$('#sentNote').hidden=true;$('#backBtn').hidden=true;$('#countBox').style.display='none';
+  $('#orderNo').textContent=no;
+  $('#sumTable').closest('.tblwrap').style.display='none';
+  $('#cAmount').innerHTML=amt!=null?money(amt):'請依訂單確認';
+  $('#bankTable').innerHTML=`<tr><th>銀行</th><td>${esc(CFG.bank.name)}</td></tr><tr><th>戶名</th><td>${esc(CFG.bank.holder)}</td></tr><tr><th>帳號</th><td>${esc(CFG.bank.account)}</td></tr>`;
+  $('#deadlineNote').innerHTML='您已超過原訂付款期限。若已完成匯款，請在下方回報；若尚未匯款，請先與我們確認訂單是否仍保留。';
+  $('#paid').value=amt!=null?amt:'';
+  $('#formView').hidden=true;$('#confirmView').hidden=false;
+})();
 </script>
 </body>
 </html>
