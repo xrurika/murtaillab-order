@@ -10,19 +10,11 @@
 <style>
 /* 版面：單欄、分步驟的報名表；深海藍綠為主色，米白底，區塊用細線框 */
 :root{
-  --bg:#fff5f9; --surface:#ffffff; --ink:#2b1846; --muted:#6c5a86; --line:#f1d8e6;
+  color-scheme:light; --bg:#fff5f9; --surface:#ffffff; --ink:#2b1846; --muted:#6c5a86; --line:#f1d8e6;
   --accent:#d6246e; --accent-ink:#ffffff; --accent-soft:#ffe4ef; --danger:#c4151c;
   --p1:#d6246e; --p1s:#ffe4ef; --p2:#6a49ff; --p2s:#ece6ff; --p3:#d4540c; --p3s:#ffe8d6; --p4:#0b84c6; --p4s:#dcf2ff;
   --todo-bg:#fff3a3; --todo-ink:#5a4a00; --shadow:0 1px 2px rgba(120,40,100,.06),0 8px 22px rgba(120,40,100,.08);
   --serif:"Noto Serif TC","Songti TC","PMingLiU",serif; --sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --bg:#1c1030; --surface:#291a45; --ink:#fdeff9; --muted:#c9b6e0; --line:#45306a;
-    --accent:#ff7fb4; --accent-ink:#2a0a1c; --accent-soft:#4a2352; --danger:#ff9a94;
-    --p1:#ff7fb4; --p1s:#4a2352; --p2:#a995ff; --p2s:#33276b; --p3:#ffa163; --p3s:#52301b; --p4:#6dd0ff; --p4s:#16394f;
-    --todo-bg:#5a4c00; --todo-ink:#ffe98a; --shadow:none; color-scheme:dark;
-  }
 }
 :root[data-theme="dark"]{
   --bg:#1c1030; --surface:#291a45; --ink:#fdeff9; --muted:#c9b6e0; --line:#45306a;
