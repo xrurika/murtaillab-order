@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>美人魚尾訂購單</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* 版面：單欄、分步驟的報名表；深海藍綠為主色，米白底，區塊用細線框 */
+:root{
+  --bg:#fff5f9; --surface:#ffffff; --ink:#2b1846; --muted:#6c5a86; --line:#f1d8e6;
+  --accent:#d6246e; --accent-ink:#ffffff; --accent-soft:#ffe4ef; --danger:#c4151c;
+  --p1:#d6246e; --p1s:#ffe4ef; --p2:#6a49ff; --p2s:#ece6ff; --p3:#d4540c; --p3s:#ffe8d6; --p4:#0b84c6; --p4s:#dcf2ff;
+  --todo-bg:#fff3a3; --todo-ink:#5a4a00; --shadow:0 1px 2px rgba(120,40,100,.06),0 8px 22px rgba(120,40,100,.08);
+  --serif:"Noto Serif TC","Songti TC","PMingLiU",serif; --sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1c1030; --surface:#291a45; --ink:#fdeff9; --muted:#c9b6e0; --line:#45306a;
+    --accent:#ff7fb4; --accent-ink:#2a0a1c; --accent-soft:#4a2352; --danger:#ff9a94;
+    --p1:#ff7fb4; --p1s:#4a2352; --p2:#a995ff; --p2s:#33276b; --p3:#ffa163; --p3s:#52301b; --p4:#6dd0ff; --p4s:#16394f;
+    --todo-bg:#5a4c00; --todo-ink:#ffe98a; --shadow:none; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1c1030; --surface:#291a45; --ink:#fdeff9; --muted:#c9b6e0; --line:#45306a;
+  --accent:#ff7fb4; --accent-ink:#2a0a1c; --accent-soft:#4a2352; --danger:#ff9a94;
+  --p1:#ff7fb4; --p1s:#4a2352; --p2:#a995ff; --p2s:#33276b; --p3:#ffa163; --p3s:#52301b; --p4:#6dd0ff; --p4s:#16394f;
+  --todo-bg:#5a4c00; --todo-ink:#ffe98a; --shadow:none; color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.65}
+.wrap{max-width:900px;margin:0 auto;padding:0 16px 40px}
+h1,h2,h3{font-family:var(--serif);text-wrap:balance;line-height:1.3;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+mark.todo{background:var(--todo-bg);color:var(--todo-ink);padding:0 .3em;border-radius:4px;font-weight:700}
+
+.stripe{height:8px;background:linear-gradient(90deg,#ff4f93,#ff9a3d,#ffd23f,#6a49ff,#3ec6ff)}
+.preview{background:var(--p2s);color:var(--ink);font-size:14px;text-align:center;padding:8px 16px}
+.top{padding:28px 0 20px;display:flex;gap:20px;align-items:center}
+.logo{flex:none;width:112px;height:112px;background:#fff;border-radius:24px;padding:6px;box-shadow:var(--shadow)}
+.logo img{width:100%;height:100%;display:block;object-fit:contain}
+.top h1{font-size:clamp(28px,5vw,40px);margin:0 0 8px}
+.top p{color:var(--muted);margin:0}
+.top .ln{display:block;text-wrap:balance}
+@media (max-width:560px){.top{flex-direction:column;align-items:flex-start;gap:12px}.logo{width:92px;height:92px}}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;margin:0 0 18px;box-shadow:var(--shadow)}
+.card>h2{font-size:21px;display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.num{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-family:var(--sans);font-size:15px;font-weight:700;flex:none}
+#s1 .num{background:var(--p1)}#s2 .num{background:var(--p3)}#s3 .num{background:var(--p2)}#s4 .num{background:var(--p4)}
+.card.locked{opacity:.55}
+.lockmsg{color:var(--muted);margin:0}
+
+/* 方案 */
+.plans{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.plan{position:relative;text-align:left;background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.plan[data-plan="1"]{--pc:var(--p1);--pcs:var(--p1s)}.plan[data-plan="2"]{--pc:var(--p2);--pcs:var(--p2s)}.plan[data-plan="3"]{--pc:var(--p3);--pcs:var(--p3s)}.plan[data-plan="4"]{--pc:var(--p4);--pcs:var(--p4s)}
+.plan:hover{border-color:var(--pc)}
+.plan[aria-checked="true"]{border-color:var(--pc);background:var(--pcs)}
+.plan .tag{font-size:13px;color:var(--pc);font-weight:700}
+.plan .ttl{font-family:var(--serif);font-size:18px;font-weight:700}
+.plan .meta{font-size:14px;color:var(--muted)}
+.plan .price{font-size:14px;margin-top:auto;padding-top:6px;font-variant-numeric:tabular-nums}
+.plan .chk{position:absolute;top:12px;right:12px;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;color:transparent}
+.plan[aria-checked="true"] .chk{background:var(--pc);border-color:var(--pc);color:var(--accent-ink)}
+.planinfo{margin-top:14px;border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;padding:12px 16px}
+.planinfo h3{font-size:16px;margin-bottom:6px;font-family:var(--sans)}
+.planinfo ul{margin:0;padding-left:1.2em}
+.planinfo li{margin:2px 0}
+
+/* 分頁標籤 */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:0 0 14px}
+.tab{background:none;border:0;border-bottom:3px solid transparent;padding:8px 12px;color:var(--muted);font-weight:500;margin-bottom:-1px}
+.tab[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent);font-weight:700}
+.tab:hover{color:var(--ink)}
+
+/* 畫廊 */
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.gcard{border:2px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface);display:flex;flex-direction:column;min-width:0}
+.gcard.sel{border-color:var(--accent)}
+.pick{display:block;width:100%;background:none;border:0;padding:0;text-align:left}
+.imgbox{background:#fff;aspect-ratio:4/3.4;display:grid;place-items:center}
+.imgbox img{max-width:100%;max-height:100%;display:block;object-fit:contain}
+.gname{padding:10px 12px 4px;font-weight:700;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 8px;align-items:center}
+.gname small{font-weight:400;color:var(--muted)}
+.badge{font-size:12px;background:var(--accent);color:var(--accent-ink);padding:1px 8px;border-radius:99px;font-weight:700}
+.ver{display:flex;gap:6px;padding:4px 12px 12px}
+.ver button{flex:1;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:4px 6px;font-size:13px}
+.ver button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:700}
+.gcard .pad{height:12px}
+.photos{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:16px 0 22px;padding-bottom:6px}
+.photos figure{margin:0;flex:0 0 auto;scroll-snap-align:start;min-width:0}
+.photos img{height:190px;width:auto;border-radius:10px;display:block}
+.photos figcaption,.hint{font-size:13px;color:var(--muted)}
+.sub{font-size:14px;color:var(--muted);margin:0 0 12px}
+
+/* 欄位 */
+.field{margin:0 0 16px}
+.field>label,.field>.lbl{display:block;font-weight:700;margin-bottom:6px}
+.req::after{content:" *";color:var(--danger)}
+.opt{color:var(--muted);font-weight:400;font-size:14px}
+input[type=text],input[type=email],input[type=tel],input[type=number],input[type=date],select,textarea{
+  width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea{min-height:84px;resize:vertical}
+.err input,.err select,.err textarea{border-color:var(--danger)}
+.msg{color:var(--danger);font-size:14px;margin-top:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:6px 14px;min-width:64px;text-align:center}
+.chip small{display:block;font-size:12px;color:var(--muted)}
+.chip[aria-checked="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:700}
+.grp{font-size:13px;color:var(--muted);margin:10px 0 6px}
+.sizeinfo{margin-top:10px;font-variant-numeric:tabular-nums;color:var(--ink);background:var(--accent-soft);border-radius:10px;padding:8px 12px;font-size:15px}
+details.tbl{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:0 14px}
+details.tbl>summary{cursor:pointer;padding:10px 0;font-weight:700;color:var(--accent)}
+.tblwrap{overflow-x:auto;padding-bottom:12px}
+table{border-collapse:collapse;width:100%;min-width:420px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:center}
+th{font-size:13px;color:var(--muted);font-weight:500}
+td:first-child,th:first-child{text-align:left;font-weight:700}
+.qty{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.qty button{width:40px;height:40px;border:0;background:var(--bg);font-size:20px}
+.qty output{min-width:44px;text-align:center;font-variant-numeric:tabular-nums}
+.checks{display:flex;flex-wrap:wrap;gap:8px 20px}
+.checks label,.consent label{display:flex;gap:8px;align-items:flex-start;font-weight:400}
+.consent{display:flex;flex-direction:column;gap:12px}
+.consent .row{padding:10px 12px;border:1px solid var(--line);border-radius:10px}
+.consent .row.err{border-color:var(--danger)}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;margin-top:3px;flex:none;accent-color:var(--accent)}
+.memo{border:1px solid var(--line);border-radius:12px;margin:2px 0 12px;background:var(--bg)}
+.memo h3{font-size:16px;padding:10px 14px;border-bottom:1px solid var(--line);font-family:var(--sans)}
+.memo .body{max-height:300px;overflow:auto;padding:10px 14px;font-size:14.5px}
+.memo h4{margin:12px 0 4px;font-size:15px}
+.memo ol,.memo ul{margin:0;padding-left:1.3em}
+.memo .warn{border-left:4px solid var(--accent);background:var(--accent-soft);padding:8px 12px;margin:8px 0;border-radius:0 8px 8px 0;font-weight:700}
+.memo p{margin:4px 0}
+
+/* 底部列 */
+.bar{position:sticky;bottom:0;z-index:5;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:16px;padding:12px 16px;display:flex;gap:16px;align-items:center;justify-content:space-between;box-shadow:var(--shadow);flex-wrap:wrap}
+.total small{display:block;color:var(--muted);font-size:13px}
+.total b{font-family:var(--serif);font-size:26px;font-variant-numeric:tabular-nums}
+.btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:12px;padding:12px 26px;font-weight:700}
+.btn.ghost{background:var(--surface);color:var(--accent);border:1px solid var(--accent)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.errbox{border:1px solid var(--danger);border-radius:12px;padding:10px 14px;margin-bottom:12px;color:var(--danger);background:var(--surface)}
+.errbox ul{margin:4px 0 0;padding-left:1.2em}
+
+/* 確認頁 */
+.sum{width:100%;min-width:0}
+.sum th{text-align:left;width:34%;color:var(--muted);font-weight:500;font-size:14px}
+.sum td{text-align:left;font-weight:500}
+.sum tr:last-child td,.sum tr:last-child th{border-bottom:0}
+.amount{font-family:var(--serif);font-size:34px;font-weight:700;font-variant-numeric:tabular-nums}
+.note{background:var(--accent-soft);border-radius:12px;padding:12px 16px;margin:12px 0}
+.ok{color:var(--accent);font-weight:700}
+@media (max-width:560px){
+  .plans{grid-template-columns:1fr}
+  .grid2{grid-template-columns:1fr}
+  .card{padding:16px}
+  .gallery{grid-template-columns:repeat(2,1fr)}
+}
+@media (prefers-reduced-motion:no-preference){.plan,.gcard,.chip{transition:border-color .15s,background .15s}}
+</style>
+</head>
+<body>
+<div class="stripe" aria-hidden="true"></div>
+<div class="preview">預覽版｜版面與流程確認用，尚未連接收單系統，內容不會送出。</div>
+<div class="wrap">
+<header class="top">
+  <div class="logo"><img src="img/logo.webp" alt="魚樂織造所 Murtail Lab."></div>
+  <div><h1>美人魚尾訂購單</h1>
+  <p><span class="ln">本系列魚尾為台灣設計師張庭榛原創設計，擁有獨家原創魚鱗與專利尾型設計，由魚樂織造所設計製作。</span><span class="ln">請先選擇方案，再依序填寫。</span></p></div>
+</header>
+
+<div id="formView">
+  <input type="text" id="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+  <section class="card" id="s1" aria-labelledby="h1">
+    <h2 id="h1"><span class="num">1</span>選擇方案</h2>
+    <div class="plans" id="plans" role="radiogroup" aria-label="方案"></div>
+    <div class="planinfo" id="planinfo" hidden></div>
+  </section>
+
+  <section class="card locked" id="s2" aria-labelledby="h2">
+    <h2 id="h2"><span class="num">2</span><span id="h2t">選擇款式與尺寸</span></h2>
+    <p class="lockmsg" id="lock2">請先選擇方案。</p>
+    <div id="s2body" hidden>
+      <div id="pickBlock"></div>
+      <div class="field" id="sizeField">
+        <div class="lbl req">尺寸</div>
+        <div id="sizeChips"></div>
+        <div class="sizeinfo" id="sizeInfo" hidden></div>
+        <details class="tbl" id="tblBox">
+          <summary>查看尺寸表</summary>
+          <div class="tabs" role="tablist" aria-label="尺寸表" id="tblTabs"></div>
+          <div class="tblwrap" id="tblBody"></div>
+        </details>
+      </div>
+      <div class="field" id="qtyField">
+        <div class="lbl">數量</div>
+        <div class="qty"><button type="button" id="qm" aria-label="減少">−</button><output id="qv" aria-live="polite">1</output><button type="button" id="qp" aria-label="增加">+</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card locked" id="s3" aria-labelledby="h3">
+    <h2 id="h3"><span class="num">3</span>基本資料</h2>
+    <p class="lockmsg" id="lock3">請先選擇方案。</p>
+    <div id="s3body" hidden>
+      <div class="field" data-f="name"><label class="req" for="name">姓名</label><input type="text" id="name" autocomplete="name"></div>
+      <div class="grid2">
+        <div class="field" data-f="email"><label class="req" for="email">Email</label><input type="email" id="email" autocomplete="email" inputmode="email"></div>
+        <div class="field" data-f="phone"><label class="req" for="phone">手機號碼</label><input type="tel" id="phone" autocomplete="tel" inputmode="tel"></div>
+      </div>
+      <div class="field" data-f="addr"><label for="addr" id="addrLbl">地址（含郵遞區號）</label><input type="text" id="addr" autocomplete="street-address"><div class="hint" id="addrHint"></div></div>
+      <div id="courseFields" hidden>
+        <div class="field" data-f="stuName"><label for="stuName">學員姓名 <span class="opt">與報名者不同時填寫</span></label><input type="text" id="stuName"></div>
+        <div class="field" data-f="age"><label class="req" for="age">學員年齡</label>
+          <select id="age"><option value="">請選擇</option><option>16 歲以上</option><option>12–15 歲</option><option>未滿 12 歲（建議年齡 12 歲以上，請先與我們聯絡）</option></select></div>
+        <div id="guardian" hidden>
+          <div class="grid2">
+            <div class="field" data-f="gName"><label class="req" for="gName">陪同家長姓名</label><input type="text" id="gName"></div>
+            <div class="field" data-f="gPhone"><label class="req" for="gPhone">陪同家長電話</label><input type="tel" id="gPhone" inputmode="tel"></div>
+          </div>
+        </div>
+        <div class="field"><div class="lbl">希望上課時段 <span class="opt">可複選，僅供排課參考</span></div>
+          <div class="checks"><label><input type="checkbox" name="slot" value="平日">平日</label><label><input type="checkbox" name="slot" value="週末">週末</label><label><input type="checkbox" name="slot" value="皆可">皆可</label></div>
+          <div class="hint">材料印刷完成後，我們會再與您確認實際上課日。</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card locked" id="s4" aria-labelledby="h4">
+    <h2 id="h4"><span class="num">4</span>同意事項 <span class="opt">必勾</span></h2>
+    <p class="lockmsg" id="lock4">請先選擇方案。</p>
+    <div id="s4body" hidden>
+      <div class="consent" id="consents"></div>
+    </div>
+  </section>
+
+  <div class="errbox" id="errbox" role="alert" hidden></div>
+  <div class="bar" id="bar">
+    <div class="total"><small>應付金額</small><b id="total">請先選擇方案</b></div>
+    <button class="btn" id="submit" type="button">確認並送出</button>
+  </div>
+</div>
+
+<div id="confirmView" hidden>
+  <section class="card">
+    <h2 style="margin-bottom:4px">確認訂單與匯款</h2>
+    <p class="sub">訂單編號<span id="previewTag">（預覽）</span>：<span id="orderNo"></span></p>
+    <p class="ok" id="sentNote" hidden>已收到您的訂單，請依下方資訊匯款。如需修改訂單，請聯絡我們。</p>
+    <div class="tblwrap"><table class="sum" id="sumTable"></table></div>
+    <div style="margin-top:14px"><div class="sub" style="margin:0">本次應付金額</div><div class="amount" id="cAmount"></div></div>
+  </section>
+  <section class="card">
+    <h2 style="margin-bottom:10px">匯款資訊</h2>
+    <div class="tblwrap"><table class="sum" id="bankTable"></table></div>
+    <div class="note" id="deadlineNote"></div>
+  </section>
+  <section class="card" id="payCard">
+    <h2 style="margin-bottom:4px">匯款回報</h2>
+    <p class="sub">完成匯款後，請在這裡回報。我們核對後會寄出確認信（客製方案另寄魚尾線稿與繪圖規範）。</p>
+    <div class="grid2">
+      <div class="field" data-f="last5"><label class="req" for="last5">匯款帳號後五碼</label><input type="text" id="last5" inputmode="numeric" maxlength="5" autocomplete="off"></div>
+      <div class="field" data-f="paid"><label class="req" for="paid">匯款金額（NT$）</label><input type="number" id="paid" inputmode="numeric" min="0"></div>
+    </div>
+    <div class="field" data-f="paidDate"><label class="req" for="paidDate">匯款日期</label><input type="date" id="paidDate"></div>
+    <div class="errbox" id="payErr" role="alert" hidden></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn" type="button" id="paySend">送出匯款回報</button>
+      <button class="btn ghost" type="button" id="backBtn">返回修改訂單</button>
+    </div>
+    <div class="note" id="payDone" hidden></div>
+  </section>
+</div>
+</div>
+
+<script>
+/* ===== 設定：這裡填入尚未確定的資料，空值會在頁面上顯示黃色 XX ===== */
+const CFG = {
+  overtime: null,            // 加時費（每小時，元）
+  deadline: null,            // 付款期限
+  rulesUrl: null,            // 上課規範連結
+  contact: null,             // 聯絡方式
+  bank: { name: '華南銀行 板新分行', holder: '張庭榛', account: '777209924487' },
+  // 單價：adult 成人／kid 兒童；p3、p4 價格待提供
+  prices: {
+    p1: { classic:{adult:13000,kid:8000}, hera:{adult:12500,kid:7200}, ondine:{adult:12900,kid:7400}, sitara:{adult:12900,kid:7400} },
+    p2: { classic:{adult:13800,kid:8000}, other:{adult:13300,kid:8000} },
+    p3: null, p4: null
+  }
+};
+
+/* 部署 Google Apps Script 後，把「網頁應用程式網址」（結尾是 /exec）貼在下面的引號裡。
+   留空＝預覽模式：不會送出任何資料。 */
+const SUBMIT_URL = 'https://script.google.com/macros/s/AKfycbzaTOwV9k77IMJY-bcsfdLUlsQfZw9VLlLmu9XGGNrqSrad4JPfwIgwHOSNhHdui-bSnQ/exec';
+
+const PLANS = {
+  1:{tag:'公版魚尾',ttl:'方案 1｜公版魚尾',meta:'由品牌方縫製・預購製作期約 45–60 工作天',course:false,custom:false,
+     info:['製作完成後，由品牌方包裝，直寄至指定收件地址。','送出訂單後，請依確認頁指示匯款並回報。']},
+  2:{tag:'客製化魚尾',ttl:'方案 2｜客製化魚尾',meta:'由品牌方縫製・提交設計檔後製作期約 70–100 工作天',course:false,custom:true,
+     info:['完成付款後，我們會將魚尾線稿及繪圖規範寄至您的 Email。','提交設計檔案後，製作期約 70–100 工作天。','製作完成後，由品牌方包裝，直寄至指定收件地址。']},
+  3:{tag:'公版魚尾＋實作課',ttl:'方案 3｜公版魚尾＋縫製實作課',meta:'0 基礎 2 日・材料印刷期 30 工作天，完成後約上課日',course:true,custom:false,
+     info:['材料印刷期 30 工作天，印刷完成後再約實作上課日。']},
+  4:{tag:'客製化魚尾＋實作課',ttl:'方案 4｜客製化魚尾＋縫製實作課',meta:'0 基礎 2 日・提交設計檔後印刷 35 工作天，完成後約上課日',course:true,custom:true,
+     info:['完成付款後，我們會將魚尾線稿及繪圖規範寄至您的 Email。','提交設計檔案後，材料印刷期 35 工作天（含後製），完成後再約實作上課日。']}
+};
+const COURSE_INFO = [
+  '教學時數約 14–16 小時，分 2 天進行。',
+  '縫製使用三種專業機器：工業縫紉機、工業拷克機、3 本機。',
+  '含已印刷材料包。',
+  '地點：桃園市蘆竹區（縫紉師自家工作室）。',
+  '建議 12 歲以上；未滿 16 歲須家長全程陪同。',
+  'OVERTIME'
+];
+
+const V=(k,label,img)=>({key:k,label,img});
+const SERIES = [
+  {id:'classic',name:'經典復刻',rep:'cl-yinhe',photos:[],items:[
+    {id:'meihuo',name:'魅惑（紅）',vers:[V('g','帶金紋','cl-meihuo-g'),V('o','原型','cl-meihuo')]},
+    {id:'huanqing',name:'歡慶（橘）',vers:[V('g','帶金紋','cl-huanqing-g'),V('o','原型','cl-huanqing')]},
+    {id:'shenyuan',name:'深邃（寶藍）',vers:[V('g','帶金紋','cl-shenyuan-g'),V('o','原型','cl-shenyuan')]},
+    {id:'shentan',name:'深潭（黑）',vers:[V('g','帶金紋','cl-shentan-g'),V('o','原型','cl-shentan')]},
+    {id:'mizui',name:'迷醉（紫）',vers:[V('g','帶金紋','cl-mizui-g'),V('o','原型','cl-mizui')]},
+    {id:'kong',name:'孔雀（綠）',vers:[V('o','原型','cl-kong')]},
+    {id:'yinhe',name:'銀河',vers:[V('o','原型','cl-yinhe')]}]},
+  {id:'hera',name:'HERA',rep:'hera-ruri',photos:['hera-photo'],items:[
+    {id:'shinsyu',name:'真珠',en:'SHINSYU',vers:[V('o','','hera-shinsyu')]},
+    {id:'huaqing',name:'花青',en:'HUAQING',vers:[V('o','','hera-huaqing')]},
+    {id:'handan',name:'菡萏',en:'Hàndàn',vers:[V('o','','hera-handan')]},
+    {id:'ruri',name:'琉璃',en:'RURI',vers:[V('o','','hera-ruri')]}]},
+  {id:'ondine',name:'Ondine',rep:'ondine-qingkong',photos:['ondine-photo1','ondine-photo2','ondine-photo3'],items:[
+    {id:'qingkong',name:'晴空',vers:[V('o','','ondine-qingkong')]},
+    {id:'jiegeng',name:'桔梗紫',vers:[V('o','','ondine-jiegeng')]}]},
+  {id:'sitara',name:'Sitara',rep:'sitara-violet',photos:['sitara-photo'],items:[
+    {id:'violet',name:'堇紫',en:'Violet',vers:[V('o','','sitara-violet')]},
+    {id:'poppy',name:'罌粟',vers:[V('o','','sitara-poppy')]}]}
+];
+const SER = Object.fromEntries(SERIES.map(s=>[s.id,s]));
+
+const T=(w,h,ht)=>({w,h,ht});
+const SZ = {
+  classicAdult:{XS:T('59–63','80–84','150–156'),S:T('63–67','84–88','154–160'),M:T('67–71','88–92','158–164')},
+  otherAdult:{XS:T('58–62','79–84','150–156'),S:T('60–64','81–86','154–160'),M:T('73–77','91–95','160–173')},
+  kid:{'4–6Y':T('50–54','56–61','105–115'),'6–8Y':T('53–58','60–66','115–125'),'8–12Y':T('57–65','65–76','125–135')}
+};
+const ADULT=['XS','S','M'], KID=['4–6Y','6–8Y','8–12Y'];
+
+const S = {plan:0, series:null, item:null, ver:null, size:null, qty:1, tab:'classic', tbl:'classic', vers:{}};
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const todo=(v,suffix='')=> (v==null||v==='') ? '<mark class="todo">XX</mark>' : esc(v)+suffix;
+const money=n=>'NT$ '+n.toLocaleString('zh-TW');
+const kind=sz=>KID.includes(sz)?'kid':'adult';
+const isClassic=()=>S.series==='classic';
+
+function unitPrice(){
+  if(!S.plan||!S.series||!S.size) return null;
+  const k=kind(S.size);
+  if(S.plan===1){const p=CFG.prices.p1[S.series];return p?p[k]:null}
+  if(S.plan===2){const p=CFG.prices.p2[S.series==='classic'?'classic':'other'];return p?p[k]:null}
+  return null; // 方案 3、4 待提供
+}
+function total(){const u=unitPrice();return u==null?null:u*(PLANS[S.plan].course?1:S.qty)}
+
+/* ===== 步驟 1：方案 ===== */
+function planPriceText(n){
+  const P=CFG.prices;
+  if(n===1){const a=Math.min(...Object.values(P.p1).map(x=>x.adult)),k=Math.min(...Object.values(P.p1).map(x=>x.kid));return `成人 ${money(a)} 起／兒童 ${money(k)} 起`}
+  if(n===2){const a=Math.min(...Object.values(P.p2).map(x=>x.adult)),k=Math.min(...Object.values(P.p2).map(x=>x.kid));return `成人 ${money(a)} 起／兒童 ${money(k)}`}
+  return '價格 <mark class="todo">待公布</mark>';
+}
+function renderPlans(){
+  $('#plans').innerHTML=Object.entries(PLANS).map(([n,p])=>`
+    <button type="button" class="plan" role="radio" aria-checked="${S.plan==n}" data-plan="${n}">
+      <span class="chk" aria-hidden="true">✓</span>
+      <span class="tag">${p.tag}</span><span class="ttl">${p.ttl}</span>
+      <span class="meta">${p.meta}</span><span class="price">${planPriceText(+n)}</span>
+    </button>`).join('');
+}
+function renderPlanInfo(){
+  const box=$('#planinfo');
+  if(!S.plan){box.hidden=true;return}
+  const p=PLANS[S.plan];
+  let html=`<h3>${p.ttl}</h3><ul>${p.info.map(i=>`<li>${i}</li>`).join('')}</ul>`;
+  if(p.course){
+    html+=`<h3 style="margin-top:10px">縫製實作課（0 基礎 2 日）</h3><ul>${COURSE_INFO.map(i=>i==='OVERTIME'?`<li>超過 16 小時須加時，每小時 ${todo(CFG.overtime,' 元')}，未滿 1 小時以 1 小時計。</li>`:`<li>${i}</li>`).join('')}
+    <li>每天 9:00–12:00、13:00–18:00；第二天如果提早完成，就提早收工。</li></ul>`;
+  }
+  html+=`<p class="hint" style="margin:8px 0 0">付款：送出表單後，請於確認頁依指示匯款，並回報匯款帳號後五碼與金額。付款期限：${todo(CFG.deadline)}。</p>`;
+  box.innerHTML=html;box.hidden=false;
+}
+
+/* ===== 步驟 2：款式／尾型、尺寸 ===== */
+function imgSrc(n){return `img/${n}.webp`}
+function renderPick(){
+  const p=PLANS[S.plan], box=$('#pickBlock');
+  if(!p.custom){
+    $('#h2t').textContent='選擇款式與尺寸';
+    const ser=SER[S.tab];
+    box.innerHTML=`
+      <div class="tabs" role="tablist" aria-label="系列">${SERIES.map(s=>`<button type="button" class="tab" role="tab" aria-selected="${s.id===S.tab}" data-tab="${s.id}">${s.name}（${s.items.length}）</button>`).join('')}</div>
+      <p class="sub">點選一款即可選擇。${S.tab==='classic'?'部分款式可選「帶金紋」或「原型」。':''}</p>
+      <div class="gallery" role="radiogroup" aria-label="${ser.name} 款式">${ser.items.map(it=>{
+        const vk=S.vers[ser.id+it.id]||it.vers[0].key, v=it.vers.find(x=>x.key===vk)||it.vers[0];
+        const sel=S.item===it.id&&S.series===ser.id;
+        return `<div class="gcard${sel?' sel':''}">
+          <button type="button" class="pick" role="radio" aria-checked="${sel}" data-item="${it.id}" data-series="${ser.id}">
+            <div class="imgbox"><img src="${imgSrc(v.img)}" alt="${it.name}${v.label?' '+v.label:''}" loading="lazy"></div>
+            <div class="gname"><span>${it.name}${it.en?` <small>${it.en}</small>`:''}</span>${sel?'<span class="badge">已選擇</span>':''}</div>
+          </button>
+          ${it.vers.length>1?`<div class="ver" role="group" aria-label="版本">${it.vers.map(x=>`<button type="button" aria-pressed="${x.key===v.key}" data-ver="${x.key}" data-vitem="${it.id}" data-vseries="${ser.id}">${x.label}</button>`).join('')}</div>`:'<div class="pad"></div>'}
+        </div>`}).join('')}</div>
+      ${ser.photos.length?`<div class="photos" aria-label="${ser.name} 形象照">${ser.photos.map(ph=>`<figure><img src="${imgSrc(ph)}" alt="${ser.name} 形象照" loading="lazy"></figure>`).join('')}</div>`:''}`;
+  }else{
+    $('#h2t').textContent='選擇尾型與尺寸';
+    box.innerHTML=`<p class="sub">客製魚尾的尾型版型可從任一系列選擇，圖案由您自行設計。</p>
+      <div class="gallery" role="radiogroup" aria-label="尾型">${SERIES.map(s=>{
+        const sel=S.series===s.id, pr=CFG.prices.p2[s.id==='classic'?'classic':'other'];
+        return `<div class="gcard${sel?' sel':''}"><button type="button" class="pick" role="radio" aria-checked="${sel}" data-scard="${s.id}">
+          <div class="imgbox"><img src="${imgSrc(s.rep)}" alt="${s.name} 尾型" loading="lazy"></div>
+          <div class="gname"><span>${s.name}<br><small>成人 ${money(pr.adult)}</small></span>${sel?'<span class="badge">已選擇</span>':''}</div></button><div class="pad"></div></div>`}).join('')}</div>`;
+  }
+}
+function renderSizes(){
+  const wrap=$('#sizeChips'),info=$('#sizeInfo');
+  if(!S.series){wrap.innerHTML=`<p class="hint">請先${PLANS[S.plan].custom?'選擇尾型':'選擇款式'}，再選尺寸。</p>`;info.hidden=true;return}
+  const ad=isClassic()?SZ.classicAdult:SZ.otherAdult;
+  const chip=(n,t)=>`<button type="button" class="chip" role="radio" aria-checked="${S.size===n}" data-size="${n}">${n}<small>身高 ${t.ht}</small></button>`;
+  wrap.innerHTML=`<div role="radiogroup" aria-label="尺寸"><div class="grp">成人</div><div class="chips">${ADULT.map(n=>chip(n,ad[n])).join('')}</div>
+    <div class="grp">兒童</div><div class="chips">${KID.map(n=>chip(n,SZ.kid[n])).join('')}</div></div>`;
+  if(S.size){const t=(kind(S.size)==='kid'?SZ.kid:ad)[S.size];info.hidden=false;info.textContent=`${S.size}：腰圍 ${t.w}｜臀圍 ${t.h}｜身高 ${t.ht}（單位 cm）`}else info.hidden=true;
+}
+function renderTable(){
+  const tabs=[['classic','經典復刻尺寸'],['other','其他系列尺寸（HERA／Ondine／Sitara）']];
+  $('#tblTabs').innerHTML=tabs.map(([k,l])=>`<button type="button" class="tab" role="tab" aria-selected="${S.tbl===k}" data-tbl="${k}">${l}</button>`).join('');
+  const ad=S.tbl==='classic'?SZ.classicAdult:SZ.otherAdult;
+  const row=(n,t)=>`<tr><td>${n}</td><td>${t.w}</td><td>${t.h}</td><td>${t.ht}</td></tr>`;
+  $('#tblBody').innerHTML=`<table><thead><tr><th>尺寸</th><th>腰圍</th><th>臀圍</th><th>身高</th></tr></thead><tbody>
+    ${ADULT.map(n=>row(n,ad[n])).join('')}${KID.map(n=>row(n,SZ.kid[n])).join('')}</tbody></table>
+    <p class="hint" style="margin:8px 0 0">單位：cm。</p>`;
+}
+
+/* ===== 步驟 3、4：依方案顯示欄位 ===== */
+const CONSENTS=[
+ {id:'c_rules',plans:[3,4],rules:true,html:()=>'我已閱讀「魚尾縫製實作課上課規範」，並同意遵守。'},
+ {id:'c_kid',plans:[3,4],html:()=>'未滿 16 歲學員，我已了解須由家長全程陪同，並看管孩子勿觸碰機器與剪刀。'},
+ {id:'c_size12',plans:[1,2],html:()=>'客製化商品，收到實體後如非瑕疵而是尺寸不合，不予退費，請務必確認尺寸再下單。'},
+ {id:'c_size34',plans:[3,4],html:()=>'材料包為依您的訂單印刷製作的客製化商品。印刷開始後，如因尺寸選擇有誤，不予退費或更換，請務必確認尺寸再下單。'},
+ {id:'c_memo',plans:[2,4],html:()=>'我已閱讀並同意下方《魚尾線稿使用合作備忘錄》。',memo:true}
+];
+function rulesHtml(){const X='<mark class="todo">XX</mark>';return `<div class="memo"><h3>魚尾縫製實作課上課規範</h3><div class="body" tabindex="0" aria-label="上課規範全文，可捲動">
+<p>0 基礎 2 日魚尾縫製實作課。報名即表示您已閱讀並同意以下規範。</p>
+<p>我們很歡迎親子一起來。安全是這堂課能順利進行的前提，感謝您的配合。</p>
+<h4>一、16 歲以下學員｜家長全程陪同</h4>
+<div class="warn">本課程現場有剪刀、裁刀、針、工業縫紉機、拷克機與 3 本機。<br>這裡不是托育中心。未滿 16 歲學員，家長須全程陪同，並請看好自己的孩子，勿讓孩子任意觸碰。</div>
+<p>本課程在縫紉師自家工作室進行。上述工具與設備都可能造成實際傷害，也是需由縫紉師專業操作與示範的器材。為了每位學員的安全，請務必遵守：</p>
+<ol><li><b>未滿 16 歲的學員，家長（或 18 歲以上監護人）須全程陪同</b>，不接受「送到門口、下課再來接」。</li>
+<li>請家長<b>全程看好自己的孩子</b>。孩子的行為由陪同家長負責；縫紉師的任務是教學，無法同時兼顧看護。</li>
+<li><b>未經縫紉師允許，請勿觸碰任何機器、剪刀、熨斗或工具</b>，包含關機狀態的機器，也包含他人的座位與作品。</li>
+<li>孩子操作機器時，<b>家長請在身旁</b>，並依縫紉師的指示協助。</li>
+<li><b>請勿讓兒童在工作室內奔跑、嬉鬧、追逐</b>，也不要讓他們在地上或工作區玩耍。</li>
+<li>與課程無關的<b>弟妹、同行幼童</b>，請勿帶入教室。如必須同行，請全程由家長照顧。</li>
+<li>若孩子無法遵守安全規則，縫紉師有權<b>暫停其操作</b>；必要時請家長帶孩子離開，<b>費用不予退還</b>。</li></ol>
+<h4>二、所有學員共同規範</h4>
+<p><b>報名資格</b></p><ul><li>本課程<b>僅限購買魚樂織造所公版魚尾或客製魚尾之客戶報名</b>。</li><li>建議年齡 12 歲以上；未滿 16 歲須由家長陪同，並共同製作。</li></ul>
+<p><b>上課前準備</b></p><ul><li>請自備水壺與個人所需物品。</li><li>午休時間為 12:00–13:00，請自行安排用餐。</li></ul>
+<p><b>上課中</b></p><ul><li>請<b>準時到場</b>。遲到會影響機器操作示範與進度。</li><li>縫紉師示範時，請<b>先看完、聽完，再動手</b>。</li><li>請<b>依縫紉師指示使用機器</b>，勿自行調整機器設定（針距、張力、壓腳、切刀等）。</li><li>剪刀、針、珠針請<b>用完歸位</b>，不要隨手放在桌上或地上。</li><li>如受傷或身體不適，請<b>立即告知</b>縫紉師。</li><li><b>拍照與錄影</b>：僅限拍攝自己的作品與學習過程。若要拍攝其他學員或縫紉師，請先取得同意。</li></ul>
+<p><b>上課時間與加時</b></p><ul><li>教學時數約 <b>14–16 小時</b>，分 2 天進行：<br>Day 1：9:00–12:00（3 小時）／13:00–18:00（5 小時）<br>Day 2：9:00–12:00（3 小時）／13:00–18:00（5 小時）；若提早完成，就提早收工</li><li>每個人的進度不同，縫紉師會在課堂上協助，原則上應可在 16 小時內完成。</li><li>如超過 16 小時須加時，<b>每小時 ${todo(CFG.overtime,' 元')}</b>，未滿 1 小時以 1 小時計。</li></ul>
+<p><b>作品與材料</b></p><ul><li>材料包已含印刷好的版型。若因操作失誤造成材料損壞，補充材料費用請與魚樂織造所聯繫確認。</li><li>成品歸學員所有。</li></ul>
+<h4>三、請假、改期與退費</h4>
+<ul><li>因故無法出席，請於<b>開課前 ${X} 天</b>告知。</li><li>改期規定：${X}</li><li>退費規定：開課前 ${X} 天以上，${X}；${X} 天內，${X}；課程開始後，不予退費。</li><li>因天災或縫紉師個人因素停課，將另行改期或全額退費。</li></ul>
+<h4>四、其他</h4>
+<ul><li>工作室為縫紉師自家空間，請愛惜環境與設備，離開前協助整理座位。</li><li>縫紉師保有因安全考量調整課程流程的權利。</li><li>報名即代表同意以上規範，並了解縫紉相關活動有其固有風險。</li></ul>
+<p>上課地點：桃園市蘆竹區 縫紉師自家工作室｜聯絡方式：${todo(CFG.contact)}</p>
+</div></div>`}
+function memoHtml(){return `<div class="memo"><h3>魚尾線稿使用合作備忘錄</h3><div class="body" tabindex="0" aria-label="備忘錄全文，可捲動">
+<p>甲方：<b id="memoName">（報名者姓名）</b>　乙方：魚樂織造所（聯絡人：張庭榛）</p>
+<h4>一、目的</h4><p>為甲方取得乙方提供之魚身版型、魚蹼版型線稿與繪圖規範（以下稱「素材」），並互負保密義務，特訂本備忘錄。</p>
+<h4>二、素材使用</h4><ol><li>素材著作權屬乙方所有，並受法律保護。</li><li>素材僅限用於乙方提供之客製魚尾製作（含乙方開設之縫製實作課）。未經乙方事先書面同意，不得提供或用於乙方以外之第三方。</li><li>未經乙方事先書面同意，甲方不得轉讓、轉售、出租，或以任何方式移轉素材之權利。</li><li>未經乙方事先書面同意，甲方不得以任何形式使用、複製、修改、散布、展示或發布素材。</li></ol>
+<h4>三、保密</h4><ol><li>合作過程中接觸之非公開資訊，雙方均應保密。</li><li>除另有書面約定外，本合作不代表任何專利、著作權、商標、營業秘密或其他智慧財產權之授權或讓與。</li><li>本備忘錄屆期或終止後，甲方應依乙方要求銷毀或返還素材，不留存任何備份。</li></ol>
+<h4>四、甲方設計稿</h4><p>甲方於素材上繪製之圖案，著作權歸甲方所有，並授權乙方為製作、印刷之目的使用。乙方得於宣傳中展示成品。甲方保證設計內容未侵害他人權利。</p>
+<h4>五、違約</h4><p>甲方違反前述任一條，乙方得立即終止其使用權；甲方願賠償乙方新臺幣 10 萬元，並負擔相關律師費與訴訟費用。</p>
+<h4>六、效力與終止</h4><p>本備忘錄自甲方勾選同意之日生效。任一方欲終止，應於 15 日前以書面通知；終止不影響前述使用限制與保密義務。</p>
+<h4>七、電子同意</h4><p>甲方勾選「我已閱讀並同意」，視同簽署本備忘錄；系統將記錄同意時間與 Email。</p>
+<h4>八、爭議解決</h4><p>未盡事宜依誠信原則協商，並適用中華民國法律；因本備忘錄涉訟時，雙方同意以臺灣臺北地方法院（新店簡易庭）為第一審管轄法院。</p>
+</div></div>`}
+function renderConsents(){
+  const keep={};$$('#consents input[type=checkbox]').forEach(c=>keep[c.id]=c.checked);
+  $('#consents').innerHTML=CONSENTS.filter(c=>c.plans.includes(S.plan)).map(c=>`<div class="row" data-c="${c.id}">${c.memo?memoHtml():c.rules?rulesHtml():''}<label><input type="checkbox" id="${c.id}" ${keep[c.id]?'checked':''}><span>${c.html()}</span></label></div>`).join('');
+  syncMemoName();
+}
+function syncMemoName(){const m=$('#memoName');if(m)m.textContent=$('#name').value.trim()||'（報名者姓名）'}
+function syncPlan(){
+  const p=S.plan?PLANS[S.plan]:null;
+  ['2','3','4'].forEach(n=>{
+    $('#s'+n).classList.toggle('locked',!p);
+    $('#lock'+n).hidden=!!p;$('#s'+n+'body').hidden=!p;
+  });
+  if(!p){renderBar();return}
+  // 換方案時，清除不適用的選擇
+  if(p.custom){ if(S.item){S.item=null;S.ver=null} } else if(S.series&&!S.item){S.series=null}
+  renderPlans();renderPlanInfo();renderPick();renderSizes();renderTable();renderConsents();
+  $('#qtyField').hidden=p.course;
+  $('#courseFields').hidden=!p.course;
+  $('[data-f="addr"]').hidden=p.course;
+  $('#addrLbl').className='req';
+  $('#addrHint').textContent='商品將直寄至此地址。';
+  renderBar();
+}
+function renderBar(){
+  const t=total();
+  $('#total').innerHTML= !S.plan?'請先選擇方案' : t!=null? money(t) : (PLANS[S.plan].course?'價格<mark class="todo">待公布</mark>':'請先選款式與尺寸');
+}
+
+/* ===== 事件 ===== */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.plan){S.plan=+t.dataset.plan;syncPlan();return}
+  if(t.dataset.tab){S.tab=t.dataset.tab;renderPick();return}
+  if(t.dataset.item){S.item=t.dataset.item;S.series=t.dataset.series;S.tab=S.series;renderPick();renderSizes();renderBar();return}
+  if(t.dataset.scard){S.series=t.dataset.scard;renderPick();renderSizes();renderBar();return}
+  if(t.dataset.ver){S.vers[t.dataset.vseries+t.dataset.vitem]=t.dataset.ver;renderPick();return}
+  if(t.dataset.size){S.size=t.dataset.size;renderSizes();renderBar();return}
+  if(t.dataset.tbl){S.tbl=t.dataset.tbl;renderTable();return}
+});
+$('#qm').onclick=()=>{S.qty=Math.max(1,S.qty-1);$('#qv').textContent=S.qty;renderBar()};
+$('#qp').onclick=()=>{S.qty=Math.min(9,S.qty+1);$('#qv').textContent=S.qty;renderBar()};
+$('#name').addEventListener('input',syncMemoName);
+$('#age').addEventListener('change',()=>{$('#guardian').hidden=!($('#age').value&&$('#age').value!=='16 歲以上')});
+$('#tblBox').addEventListener('toggle',()=>{if($('#tblBox').open){S.tbl=isClassic()?'classic':'other';renderTable()}});
+
+/* ===== 送出與確認頁 ===== */
+function setErr(f,on){const el=$(`[data-f="${f}"]`);if(el){el.classList.toggle('err',on)}}
+function validate(){
+  const errs=[];const p=PLANS[S.plan];
+  $$('[data-f]').forEach(e=>e.classList.remove('err'));$$('#consents .row').forEach(r=>r.classList.remove('err'));
+  if(!S.plan){errs.push(['s1','請選擇方案'])}
+  else{
+    if(!p.custom&&!S.item)errs.push(['s2','請選擇款式']);
+    if(p.custom&&!S.series)errs.push(['s2','請選擇尾型']);
+    if(!S.size)errs.push(['s2','請選擇尺寸']);
+    const nm=$('#name').value.trim();if(!nm){errs.push(['name','請填寫姓名']);setErr('name',true)}
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($('#email').value.trim())){errs.push(['email','請填寫正確的 Email']);setErr('email',true)}
+    if(!/^[0-9+\-\s]{8,15}$/.test($('#phone').value.trim())){errs.push(['phone','請填寫正確的手機號碼']);setErr('phone',true)}
+    if(!p.course&&!$('#addr').value.trim()){errs.push(['addr','請填寫收件地址']);setErr('addr',true)}
+    if(p.course){
+      if(!$('#age').value){errs.push(['age','請選擇學員年齡']);setErr('age',true)}
+      else if($('#age').value!=='16 歲以上'){
+        if(!$('#gName').value.trim()){errs.push(['gName','未滿 16 歲請填寫陪同家長姓名']);setErr('gName',true)}
+        if(!/^[0-9+\-\s]{8,15}$/.test($('#gPhone').value.trim())){errs.push(['gPhone','請填寫陪同家長電話']);setErr('gPhone',true)}
+      }
+    }
+    $$('#consents .row').forEach(r=>{const c=$('input',r);if(!c.checked){r.classList.add('err');errs.push([r.dataset.c,'請勾選所有同意事項']);}});
+  }
+  return errs;
+}
+let ORDER=null;
+async function send(payload){
+  if(!SUBMIT_URL)return {ok:true,preview:true};
+  const ctrl=new AbortController();const to=setTimeout(()=>ctrl.abort(),25000);
+  try{
+    const r=await fetch(SUBMIT_URL,{method:'POST',body:JSON.stringify(payload),signal:ctrl.signal});
+    const j=await r.json();
+    return j&&j.ok?{ok:true}:{ok:false,error:(j&&j.error)||'unknown'};
+  }catch(e){return {ok:false,error:String(e)}}
+  finally{clearTimeout(to)}
+}
+$('#submit').addEventListener('click',async()=>{
+  const errs=validate(), box=$('#errbox');
+  if(errs.length){
+    const uniq=[...new Set(errs.map(e=>e[1]))];
+    box.innerHTML=`請修正以下項目：<ul>${uniq.map(m=>`<li>${m}</li>`).join('')}</ul>`;box.hidden=false;
+    const first=errs[0][0];const target=document.getElementById(first)||$(`[data-f="${first}"]`)||$(`[data-c="${first}"]`);
+    (target||box).scrollIntoView({behavior:'smooth',block:'center'});return;
+  }
+  box.hidden=true;
+  buildOrder();
+  const btn=$('#submit');btn.disabled=true;btn.textContent='送出中…';
+  const res=await send(ORDER.payload);
+  btn.disabled=false;btn.textContent='確認並送出';
+  if(!res.ok){
+    box.innerHTML=`訂單送出失敗，請稍後再試，或聯絡我們：${todo(CFG.contact)}。`;box.hidden=false;
+    box.scrollIntoView({behavior:'smooth',block:'center'});return;
+  }
+  renderConfirm();
+});
+function itemLabel(){
+  const p=PLANS[S.plan];
+  if(p.custom)return `客製・尾型：${SER[S.series].name}`;
+  const it=SER[S.series].items.find(i=>i.id===S.item);
+  const vk=S.vers[S.series+S.item]||it.vers[0].key, v=it.vers.find(x=>x.key===vk);
+  return `${SER[S.series].name}｜${it.name}${v.label?'（'+v.label+'）':''}`;
+}
+function buildOrder(){
+  const p=PLANS[S.plan], t=total(), u=unitPrice();
+  const d=new Date(), pad=n=>String(n).padStart(2,'0');
+  const no=window._orderNo||(window._orderNo=`ML-${String(d.getFullYear()).slice(2)}${pad(d.getMonth()+1)}${pad(d.getDate())}-${Math.random().toString(36).slice(2,6).toUpperCase()}`);
+  const slots=$$('input[name=slot]:checked').map(x=>x.value).join('、');
+  const rows=[['方案',p.ttl],['款式／尾型',itemLabel()],['尺寸',S.size],['數量',p.course?'1':S.qty],['單價',u!=null?money(u):'待公布'],
+    ['姓名',$('#name').value.trim()],['Email',$('#email').value.trim()],['手機',$('#phone').value.trim()]];
+  if(!p.course&&$('#addr').value.trim())rows.push(['地址',$('#addr').value.trim()]);
+  if(p.course){
+    if($('#stuName').value.trim())rows.push(['學員姓名',$('#stuName').value.trim()]);
+    rows.push(['學員年齡',$('#age').value]);
+    if($('#gName').value.trim())rows.push(['陪同家長',`${$('#gName').value.trim()}（${$('#gPhone').value.trim()}）`]);
+    if(slots)rows.push(['希望上課時段',slots]);
+  }
+  const subject=`【訂單】${p.ttl}｜${itemLabel()}｜${S.size}${p.course?'':' ×'+S.qty}`;
+  ORDER={no,rows,t,payload:{type:'訂單',orderNo:no,name:$('#name').value.trim(),email:$('#email').value.trim(),phone:$('#phone').value.trim(),
+    subject,message:rows.map(([k,v])=>`${k}：${v}`).join('\n'),amount:t!=null?String(t):'待公布',website:$('#website').value}};
+}
+function renderConfirm(){
+  const {no,rows,t}=ORDER;
+  $('#previewTag').hidden=!!SUBMIT_URL;$('#sentNote').hidden=!SUBMIT_URL;$('#backBtn').hidden=!!SUBMIT_URL;
+  $('#orderNo').textContent=no;
+  $('#sumTable').innerHTML=rows.map(([k,v])=>`<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('');
+  $('#cAmount').innerHTML=t!=null?money(t):'<mark class="todo">待公布</mark>';
+  $('#bankTable').innerHTML=`<tr><th>銀行</th><td>${todo(CFG.bank.name)}</td></tr><tr><th>戶名</th><td>${todo(CFG.bank.holder)}</td></tr><tr><th>帳號</th><td>${todo(CFG.bank.account)}</td></tr><tr><th>匯款金額</th><td>${t!=null?money(t):'<mark class="todo">待公布</mark>'}</td></tr>`;
+  $('#deadlineNote').innerHTML=`付款期限：${todo(CFG.deadline)}。匯款完成後，請在下方填寫匯款帳號後五碼與金額。`;
+  $('#paid').value=t!=null?t:'';
+  $('#formView').hidden=true;$('#confirmView').hidden=false;window.scrollTo({top:0,behavior:'smooth'});
+}
+$('#backBtn').onclick=()=>{$('#confirmView').hidden=true;$('#formView').hidden=false;window.scrollTo({top:0})};
+$('#paySend').onclick=async()=>{
+  const errs=[];$$('#payCard [data-f]').forEach(e=>e.classList.remove('err'));
+  if(!/^\d{5}$/.test($('#last5').value.trim())){errs.push('匯款帳號後五碼請填 5 位數字');setErr('last5',true)}
+  if(!($('#paid').value&&+$('#paid').value>0)){errs.push('請填寫匯款金額');setErr('paid',true)}
+  if(!$('#paidDate').value){errs.push('請選擇匯款日期');setErr('paidDate',true)}
+  const eb=$('#payErr'),done=$('#payDone'),btn=$('#paySend');
+  if(errs.length){eb.innerHTML=`<ul style="margin:0;padding-left:1.2em">${errs.map(m=>`<li>${m}</li>`).join('')}</ul>`;eb.hidden=false;return}
+  eb.hidden=true;
+  const detail=`匯款帳號後五碼：${$('#last5').value.trim()}\n匯款金額：${$('#paid').value}\n匯款日期：${$('#paidDate').value}`;
+  const payload={type:'匯款回報',orderNo:ORDER.no,name:ORDER.payload.name,email:ORDER.payload.email,phone:ORDER.payload.phone,
+    subject:`【匯款回報】${ORDER.no}｜${ORDER.payload.name}`,message:detail+'\n\n訂單內容：\n'+ORDER.payload.message,amount:String($('#paid').value),website:$('#website').value};
+  if(!SUBMIT_URL){
+    const txt=`訂單編號：${ORDER.no}\n`+ORDER.rows.map(([k,v])=>`${k}：${v}`).join('\n')+'\n'+detail;
+    done.innerHTML=`<b>預覽版：這個頁面尚未連接收單系統，內容沒有送出。</b><br>可以先複製回報內容確認格式。<br><button type="button" class="btn ghost" id="copyBtn" style="margin-top:8px">複製回報內容</button> <span id="copyMsg" class="ok"></span>`;
+    done.hidden=false;
+    $('#copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(txt);$('#copyMsg').textContent='已複製'}catch(_){$('#copyMsg').textContent='此環境無法自動複製，請手動選取'}};
+    return;
+  }
+  btn.disabled=true;btn.textContent='送出中…';
+  const res=await send(payload);
+  if(res.ok){
+    done.innerHTML='<b>已收到您的匯款回報。</b>我們核對後會寄出確認信，謝謝您。';done.hidden=false;btn.hidden=true;
+  }else{
+    btn.disabled=false;btn.textContent='送出匯款回報';
+    eb.innerHTML=`匯款回報送出失敗，請稍後再試，或聯絡我們：${todo(CFG.contact)}。`;eb.hidden=false;
+  }
+};
+
+if(SUBMIT_URL)$('.preview').hidden=true;
+renderPlans();renderTable();renderBar();
+</script>
+</body>
+</html>
